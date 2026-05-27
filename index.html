@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Самцов Системы - CRM сметы</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">C</div>
+          <div>
+            <div class="brand-title">Самцов</div>
+            <div class="brand-subtitle">Системы</div>
+          </div>
+        </div>
+
+        <nav class="nav">
+          <button class="nav-item is-active" data-tab="estimate">Смета</button>
+          <button class="nav-item" data-tab="prices">Прайс</button>
+          <button class="nav-item" data-tab="templates">Шаблоны</button>
+        </nav>
+
+        <div class="sidebar-card">
+          <span>Регион расчета</span>
+          <strong>Алтайский край</strong>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">CRM + сметный модуль</p>
+            <h1>Расчет работ и материалов</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="ghost-button" id="resetDemo">Сбросить демо</button>
+            <button class="secondary-button" id="exportCsv">Excel/CSV</button>
+            <button class="primary-button" id="printEstimate">Печать сметы</button>
+          </div>
+        </header>
+
+        <section class="tab-panel is-visible" id="estimatePanel">
+          <div class="layout-grid">
+            <section class="panel">
+              <div class="panel-head">
+                <h2>Клиент и объект</h2>
+                <span class="status-pill">Новая заявка</span>
+              </div>
+
+              <div class="form-grid">
+                <label>
+                  Клиент
+                  <input id="clientName" type="text" placeholder="Иван Петров">
+                </label>
+                <label>
+                  Телефон
+                  <input id="clientPhone" type="tel" placeholder="+7 900 000 00 00">
+                </label>
+                <label>
+                  Адрес объекта
+                  <input id="objectAddress" type="text" placeholder="г. Бийск, ул. Советская, 10">
+                </label>
+                <label>
+                  Тип объекта
+                  <select id="objectType">
+                    <option>Квартира</option>
+                    <option>Частный дом</option>
+                    <option>Офис</option>
+                    <option>Магазин</option>
+                    <option>Производство</option>
+                  </select>
+                </label>
+                <label class="wide">
+                  Комментарий
+                  <textarea id="comment" rows="3" placeholder="Особенности монтажа, пожелания клиента, сроки"></textarea>
+                </label>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h2>Добавить позицию</h2>
+                <span class="muted" id="serviceCount"></span>
+              </div>
+
+              <div class="line-editor">
+                <label>
+                  Направление
+                  <select id="categoryFilter"></select>
+                </label>
+                <label>
+                  Услуга
+                  <select id="serviceSelect"></select>
+                </label>
+                <label>
+                  Кол-во
+                  <input id="quantityInput" type="number" min="0" step="1" value="1">
+                </label>
+                <button class="primary-button add-button" id="addLine">Добавить</button>
+              </div>
+
+              <div class="quick-actions">
+                <button class="chip" data-quick="Монтаж розетки">5 розеток</button>
+                <button class="chip" data-quick="Прокладка кабеля ВВГнг-LS 3х2.5">30 м кабеля</button>
+                <button class="chip" data-quick="Монтаж IP-камеры">4 камеры</button>
+              </div>
+              <p class="helper-note">Для кабеля расходники добавляются автоматически по норме: клипсы, саморезы и крепёж.</p>
+            </section>
+          </div>
+
+          <section class="panel estimate-builder">
+            <div class="panel-head">
+              <h2>Позиции сметы</h2>
+              <div class="summary-inline">
+                <span>Услуги: <strong id="laborTotalTop">0 ₽</strong></span>
+                <span>Материалы: <strong id="materialTotalTop">0 ₽</strong></span>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Раздел</th>
+                    <th>Позиция</th>
+                    <th>Ед.</th>
+                    <th>Кол-во</th>
+                    <th>Услуга / ед.</th>
+                    <th>Материал / ед.</th>
+                    <th>Сумма</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="estimateRows"></tbody>
+              </table>
+              <div class="empty-state" id="emptyState">Добавьте первую позицию, например 5 розеток.</div>
+            </div>
+          </section>
+
+          <section class="split-panel">
+            <div class="panel compact-panel">
+              <div class="panel-head">
+                <h2>Услуги и работы</h2>
+                <span class="market-label">Цены по Алтайскому краю</span>
+              </div>
+              <div class="breakdown-list" id="laborBreakdown"></div>
+            </div>
+            <div class="panel compact-panel">
+              <div class="panel-head">
+                <h2>Материалы</h2>
+                <span class="market-label">Рынок Алтайского края</span>
+              </div>
+              <div class="breakdown-list" id="materialBreakdown"></div>
+            </div>
+          </section>
+
+          <section class="totals-band">
+            <div class="adjustments">
+              <label>
+                Коэффициент сложности
+                <input id="complexity" type="number" min="0.5" max="3" step="0.05" value="1">
+              </label>
+              <label>
+                Скидка, %
+                <input id="discount" type="number" min="0" max="100" step="1" value="0">
+              </label>
+              <label>
+                Наценка, %
+                <input id="markup" type="number" min="0" step="1" value="0">
+              </label>
+            </div>
+            <div class="totals">
+              <div><span>Услуги</span><strong id="laborTotal">0 ₽</strong></div>
+              <div><span>Материалы</span><strong id="materialTotal">0 ₽</strong></div>
+              <div><span>Корректировки</span><strong id="adjustmentTotal">0 ₽</strong></div>
+              <div class="grand-total"><span>Итого</span><strong id="grandTotal">0 ₽</strong></div>
+            </div>
+          </section>
+        </section>
+
+        <section class="tab-panel" id="pricesPanel">
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>Редактируемый прайс Алтайского края</h2>
+                <p class="panel-note">Меняйте цены здесь, и новые сметы будут считаться по обновленному прайсу.</p>
+              </div>
+              <button class="secondary-button" id="savePrices">Сохранить прайс</button>
+            </div>
+            <div class="price-list" id="priceList"></div>
+          </section>
+        </section>
+
+        <section class="tab-panel" id="templatesPanel">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Типовые наборы</h2>
+              <p class="panel-note">Добавляют несколько позиций в смету одним нажатием.</p>
+            </div>
+            <div class="template-grid">
+              <button class="template-card" data-template="flat">
+                <strong>Квартира: базовый электромонтаж</strong>
+                <span>Розетки, выключатели, кабель, автоматы</span>
+              </button>
+              <button class="template-card" data-template="cctv">
+                <strong>Видеонаблюдение на 4 камеры</strong>
+                <span>IP-камеры, кабель, настройка регистратора</span>
+              </button>
+              <button class="template-card" data-template="network">
+                <strong>Интернет / СКС</strong>
+                <span>Витая пара, розетки RJ-45, патч-панель</span>
+              </button>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <section class="print-sheet" id="printSheet">
+      <div class="print-head">
+        <div>
+          <h2>Самцов Системы</h2>
+          <p>Монтаж инженерных систем под ключ</p>
+        </div>
+        <div>
+          <strong>+7 961 240 97 40</strong>
+          <span>г. Бийск и Бийский район</span>
+        </div>
+      </div>
+      <h1>Подробная смета для клиента</h1>
+      <div class="print-meta" id="printMeta"></div>
+      <h2 class="print-section-title">Услуги и работы</h2>
+      <table class="print-table">
+        <thead>
+          <tr>
+            <th>Раздел</th>
+            <th>Услуга</th>
+            <th>Ед.</th>
+            <th>Кол-во</th>
+            <th>Цена услуги</th>
+            <th>Сумма</th>
+          </tr>
+        </thead>
+        <tbody id="printLaborRows"></tbody>
+      </table>
+      <h2 class="print-section-title">Материалы, рынок Алтайского края</h2>
+      <table class="print-table">
+        <thead>
+          <tr>
+            <th>Раздел</th>
+            <th>Материал</th>
+            <th>Ед.</th>
+            <th>Кол-во</th>
+            <th>Цена материала</th>
+            <th>Сумма</th>
+          </tr>
+        </thead>
+        <tbody id="printMaterialRows"></tbody>
+      </table>
+      <div class="print-totals" id="printTotals"></div>
+      <p class="print-note">Смета предварительная. Итоговая стоимость может быть уточнена после осмотра объекта.</p>
+    </section>
+
+    <script src="app.js"></script>
+  </body>
+</html>
